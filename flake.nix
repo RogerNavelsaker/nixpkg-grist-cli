@@ -41,7 +41,23 @@
               Cmd = [ "./sandbox/run.sh" ];
               ExposedPorts = { "8484/tcp" = { }; };
               Volumes = { "/persist" = { }; };
-              Env = [ "PORT=8484" "GRIST_DATA_DIR=/persist/docs" ];
+              Env = [
+                "PORT=8484"
+                "GRIST_ORG_IN_PATH=true"
+                "GRIST_HOST=0.0.0.0"
+                "GRIST_SERVE_SAME_ORIGIN=true"
+                "GRIST_DATA_DIR=/persist/docs"
+                "GRIST_INST_DIR=/persist"
+                "GRIST_SESSION_COOKIE=grist_core"
+                "GRIST_ALLOW_AUTOMATIC_VERSION_CHECKING=false"
+                "GRIST_EXT_FULL_EDITION_BASE_URL=https://grist-static.com/grist-full-edition"
+                "GVISOR_FLAGS=-unprivileged -ignore-cgroups"
+                "NODE_OPTIONS=--no-deprecation --disable-proto=delete"
+                "NODE_ENV=production"
+                "TYPEORM_DATABASE=/persist/home.sqlite3"
+                "GRIST_DOCKER_USER=grist"
+                "GRIST_DOCKER_GROUP=grist"
+              ];
             };
           };
         in { inherit gristctl grist; };
