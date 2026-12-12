@@ -1,0 +1,8 @@
+{
+  "kind": "none",
+  "upstream": "",
+  "reason": "tracks pinned upstream Grist CLI release and nixpkgs; no sync automation configured",
+  "version_file": "",
+  "pinned_paths": [],
+  "sync_script": ""
+}
