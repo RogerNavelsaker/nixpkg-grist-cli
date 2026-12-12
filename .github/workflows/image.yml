@@ -1,0 +1,56 @@
+name: Build and publish Grist Community image
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - name: Build pinned image output
+        run: nix build .#image --accept-flake-config --no-link
+      - name: Load and inspect image
+        run: |
+          image=$(nix build .#image --accept-flake-config --no-link --print-out-paths)
+          docker load < "$image"
+          docker image inspect ghcr.io/rogernavelsaker/grist:community --format '{{json .Config.ExposedPorts}} {{json .Config.Volumes}}' | grep -F '{"8484/tcp":{}} {"/persist":{}}'
+      - name: Community startup smoke test
+        run: |
+          docker run --detach --rm --name grist-smoke -p 127.0.0.1:8484:8484 ghcr.io/rogernavelsaker/grist:community
+          trap 'docker stop grist-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8484/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs grist-smoke
+          exit 1
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - name: Build pinned image output
+        run: nix build .#image --accept-flake-config --no-link
+      - name: Login to GHCR
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish image archive
+        run: |
+          image=$(nix build .#image --accept-flake-config --no-link --print-out-paths)
+          docker load < "$image"
+          docker push ghcr.io/rogernavelsaker/grist:community
