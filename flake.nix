@@ -38,7 +38,7 @@
             config = {
               ExposedPorts = { "8484/tcp" = { }; };
               Volumes = { "/persist" = { }; };
-              Env = [ "PORT=8484" "GRIST_DATA_DIR=/persist" ];
+              Env = [ "PORT=8484" "GRIST_DATA_DIR=/persist/docs" ];
             };
           };
         in { inherit gristctl grist; };
