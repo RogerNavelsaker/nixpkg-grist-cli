@@ -1,0 +1,14 @@
+name: CI & Cache Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ci:
+    uses: RogerNavelsaker/nixpkgs/.github/workflows/reusable-ci.yml@main
+    with:
+      build_targets: ".#image"
+    secrets: inherit
