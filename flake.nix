@@ -36,6 +36,9 @@
               finalImageTag = "1.7.23";
             };
             config = {
+              WorkingDir = "/grist";
+              Entrypoint = [ "./sandbox/docker_entrypoint.sh" ];
+              Cmd = [ "./sandbox/run.sh" ];
               ExposedPorts = { "8484/tcp" = { }; };
               Volumes = { "/persist" = { }; };
               Env = [ "PORT=8484" "GRIST_DATA_DIR=/persist/docs" ];
