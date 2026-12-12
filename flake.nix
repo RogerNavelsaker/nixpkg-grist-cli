@@ -1,6 +1,9 @@
 {
   description = "Grist CLI and Community Edition OCI image";
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  nixConfig = {
+    extra-substituters = [ "https://cache.nixos.org" "https://rogernavelsaker.cachix.org" ];
+    extra-trusted-public-keys = [ "rogernavelsaker.cachix.org-1:n1DtzMNhA9Rz4Kg3xlXOi/KceULu8VrMbs9WXyMFQNQ=" ];
+  };
   outputs = { self, nixpkgs }:
     let
       systems = [ "x86_64-linux" ];
