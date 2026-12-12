@@ -26,11 +26,11 @@
             name = "ghcr.io/rogernavelsaker/grist";
             tag = "community";
             fromImage = pkgs.dockerTools.pullImage {
-              imageName = "ghcr.io/gristlabs/grist";
-              imageDigest = "sha256:5c532fb5c884cebcdf79aed319903ed0e49f0f7b06fe5c42eaab35c45ab5070a";
-              sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+              imageName = "gristlabs/grist";
+              imageDigest = "sha256:5a64d8ab13357582e7846a0fb12b18b23f3273416a62b524d73f174b4353d827";
+              sha256 = "sha256-LseQwOXEcN9HU8cTwHmpf5WD3D3IOegKbWgtPTXHPG0=";
               finalImageName = "gristlabs/grist";
-              finalImageTag = "1.7.9";
+              finalImageTag = "1.7.23";
             };
             config = {
               ExposedPorts = { "8484/tcp" = { }; };
