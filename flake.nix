@@ -1,5 +1,5 @@
 {
-  description = "Grist CLI and Community Edition OCI image";
+  description = "Grist CLI (grist-cli) and Community Edition OCI image";
   nixConfig = {
     extra-substituters = [ "https://cache.nixos.org" "https://rogernavelsaker.cachix.org" ];
     extra-trusted-public-keys = [ "rogernavelsaker.cachix.org-1:n1DtzMNhA9Rz4Kg3xlXOi/KceULu8VrMbs9WXyMFQNQ=" ];
@@ -11,20 +11,6 @@
       packagesFor = system:
         let
           pkgs = import nixpkgs { inherit system; };
-          gristctl = pkgs.stdenvNoCC.mkDerivation {
-            pname = "gristctl";
-            version = "1.7.0";
-            src = pkgs.fetchurl {
-              url = "https://github.com/Ville-Eurometropole-Strasbourg/grist-ctl/releases/download/v1.7.0/exec_files.tar.gz";
-              hash = "sha256-MnCMIVZYSnHcWXAvEXgK0l0RgmPPhRzY3mBK6cEf6Zg=";
-            };
-            nativeBuildInputs = [ pkgs.gnutar ];
-            sourceRoot = ".";
-            installPhase = ''
-              mkdir -p $out/bin
-              install -m755 build/linux-amd64/gristctl $out/bin/gristctl
-            '';
-          };
           grist-cli = pkgs.rustPlatform.buildRustPackage {
             pname = "grist-cli";
             version = "0.1.0";
@@ -80,11 +66,11 @@
               ];
             };
           };
-        in { inherit gristctl grist grist-cli; };
+        in { inherit grist grist-cli; };
     in {
-      packages = forAllSystems (system: packagesFor system // { default = (packagesFor system).gristctl; image = (packagesFor system).grist; });
+      packages = forAllSystems (system: packagesFor system // { default = (packagesFor system).grist-cli; image = (packagesFor system).grist; });
       apps = forAllSystems (system: {
-        default = { type = "app"; program = "${(packagesFor system).gristctl}/bin/gristctl"; };
+        default = { type = "app"; program = "${(packagesFor system).grist-cli}/bin/grist"; };
         grist-cli = { type = "app"; program = "${(packagesFor system).grist-cli}/bin/grist"; };
       });
       checks = forAllSystems (system: packagesFor system);
