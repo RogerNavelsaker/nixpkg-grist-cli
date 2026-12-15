@@ -25,6 +25,26 @@
               install -m755 build/linux-amd64/gristctl $out/bin/gristctl
             '';
           };
+          grist-cli = pkgs.rustPlatform.buildRustPackage {
+            pname = "grist-cli";
+            version = "0.1.0";
+            src = pkgs.fetchFromGitHub {
+              owner = "RogerNavelsaker";
+              repo = "grist-cli";
+              rev = "b4f8b2e8a8daad8e0ff8ca5df33979f69dfc56d0";
+              hash = "sha256-fQiGuDYGHQp26WdAEKDNlYur+zlMaXQGucTZqPiulOM=";
+            };
+            cargoHash = "sha256-0gLXvug+GDnOjHvQKoNqhNPmrUaTn4yRqHPwpY31nJ0=";
+            # aws-lc-sys (via rustls) must build bundled AWS-LC, not a system one.
+            nativeBuildInputs = [ pkgs.cmake ];
+            dontUseCmakeConfigure = true;
+            preBuild = "unset AWS_LC_SYS_USE_SYSTEM";
+            meta = {
+              description = "Rust CLI for Grist REST APIs with OAuth and API-key profiles";
+              license = with pkgs.lib.licenses; [ mit asl20 ];
+              mainProgram = "grist";
+            };
+          };
           grist = pkgs.dockerTools.buildLayeredImage {
             name = "ghcr.io/rogernavelsaker/grist";
             tag = "community";
@@ -60,11 +80,12 @@
               ];
             };
           };
-        in { inherit gristctl grist; };
+        in { inherit gristctl grist grist-cli; };
     in {
       packages = forAllSystems (system: packagesFor system // { default = (packagesFor system).gristctl; image = (packagesFor system).grist; });
       apps = forAllSystems (system: {
         default = { type = "app"; program = "${(packagesFor system).gristctl}/bin/gristctl"; };
+        grist-cli = { type = "app"; program = "${(packagesFor system).grist-cli}/bin/grist"; };
       });
       checks = forAllSystems (system: packagesFor system);
     };
