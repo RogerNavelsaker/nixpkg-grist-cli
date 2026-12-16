@@ -1,5 +1,5 @@
 {
-  description = "Grist CLI (grist-cli) and Community Edition OCI image";
+  description = "Grist CLI (grist-cli, Rust), upstream gristctl and Community Edition OCI image";
   nixConfig = {
     extra-substituters = [ "https://cache.nixos.org" "https://rogernavelsaker.cachix.org" ];
     extra-trusted-public-keys = [ "rogernavelsaker.cachix.org-1:n1DtzMNhA9Rz4Kg3xlXOi/KceULu8VrMbs9WXyMFQNQ=" ];
@@ -11,17 +11,19 @@
       packagesFor = system:
         let
           pkgs = import nixpkgs { inherit system; };
+          # Pin managed by update.sh (git-head lane): rev, hash, version.
+          gristCliSrc = pkgs.fetchFromGitHub {
+            owner = "RogerNavelsaker";
+            repo = "grist-cli";
+            rev = "ea9af90a97ab536b2cc978876543cf2a94511422";
+            hash = "sha256-Ff7nRkAzlV7GpGKk0kf8i2uCv0HsCQtjzgltKbnRmfw=";
+          };
           grist-cli = pkgs.rustPlatform.buildRustPackage {
             pname = "grist-cli";
             version = "0.1.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "RogerNavelsaker";
-              repo = "grist-cli";
-              rev = "b4f8b2e8a8daad8e0ff8ca5df33979f69dfc56d0";
-              hash = "sha256-fQiGuDYGHQp26WdAEKDNlYur+zlMaXQGucTZqPiulOM=";
-            };
-            cargoHash = "sha256-0gLXvug+GDnOjHvQKoNqhNPmrUaTn4yRqHPwpY31nJ0=";
-            # aws-lc-sys (via rustls) must build bundled AWS-LC, not a system one.
+            src = gristCliSrc;
+            cargoLock.lockFile = "${gristCliSrc}/Cargo.lock";
+            # aws-lc-sys (via rustls) builds bundled AWS-LC and needs cmake.
             nativeBuildInputs = [ pkgs.cmake ];
             dontUseCmakeConfigure = true;
             preBuild = "unset AWS_LC_SYS_USE_SYSTEM";
@@ -30,6 +32,21 @@
               license = with pkgs.lib.licenses; [ mit asl20 ];
               mainProgram = "grist";
             };
+          };
+          # Upstream Go gristctl (grist-ctl), kept for migration.
+          gristctl = pkgs.stdenvNoCC.mkDerivation {
+            pname = "gristctl";
+            version = "1.7.0";
+            src = pkgs.fetchurl {
+              url = "https://github.com/Ville-Eurometropole-Strasbourg/grist-ctl/releases/download/v1.7.0/exec_files.tar.gz";
+              hash = "sha256-MnCMIVZYSnHcWXAvEXgK0l0RgmPPhRzY3mBK6cEf6Zg=";
+            };
+            nativeBuildInputs = [ pkgs.gnutar ];
+            sourceRoot = ".";
+            installPhase = ''
+              mkdir -p $out/bin
+              install -m755 build/linux-amd64/gristctl $out/bin/gristctl
+            '';
           };
           grist = pkgs.dockerTools.buildLayeredImage {
             name = "ghcr.io/rogernavelsaker/grist";
@@ -66,12 +83,13 @@
               ];
             };
           };
-        in { inherit grist grist-cli; };
+        in { inherit grist grist-cli gristctl; };
     in {
       packages = forAllSystems (system: packagesFor system // { default = (packagesFor system).grist-cli; image = (packagesFor system).grist; });
       apps = forAllSystems (system: {
         default = { type = "app"; program = "${(packagesFor system).grist-cli}/bin/grist"; };
         grist-cli = { type = "app"; program = "${(packagesFor system).grist-cli}/bin/grist"; };
+        gristctl = { type = "app"; program = "${(packagesFor system).gristctl}/bin/gristctl"; };
       });
       checks = forAllSystems (system: packagesFor system);
     };
