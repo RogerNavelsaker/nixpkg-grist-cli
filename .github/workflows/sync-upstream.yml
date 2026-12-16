@@ -1,0 +1,52 @@
+name: Sync Upstream
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'RogerNavelsaker/nixpkg-grist-cli'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - uses: cachix/cachix-action@3ba601ff5bbb07c7220846facfa2cd81eeee15a1 # v16
+        with:
+          name: rogernavelsaker
+
+      - name: Move git-head pin (rev, hash, version)
+        run: nix shell nixpkgs#jq nixpkgs#git -c bash update.sh
+
+      - name: Only flake.nix may change
+        run: |
+          extra=$(git status --porcelain | grep -vE '^ M flake\.nix$' || true)
+          if [ -n "$extra" ]; then echo "::error::unexpected changes: $extra"; exit 1; fi
+
+      - name: Build and flake check (before commit)
+        run: |
+          if git diff --quiet; then echo "pin unchanged"; exit 0; fi
+          nix build .#default .#gristctl --no-link --accept-flake-config
+          nix flake check --accept-flake-config
+
+      - name: Commit pin change to default branch
+        run: |
+          if git diff --quiet; then echo "no pin change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flake.nix
+          git commit -m "chore: sync upstream grist-cli pin"
+          git push
